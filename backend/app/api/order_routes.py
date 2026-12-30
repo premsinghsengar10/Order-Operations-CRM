@@ -1,5 +1,6 @@
-from uuid import UUID
+from datetime import timezone
 from hashlib import sha256
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import Response
@@ -286,13 +287,15 @@ async def add_tracking_event(shipment_id: UUID, payload: TrackingEventCreate,
         return {"id": str(duplicate.id), "duplicate": True, "status_applied": False, "current_status": shipment.status}
     if payload.normalized_status == ShipmentStatus.RTO_DELIVERED and not (payload.reason and payload.reason.strip()):
         raise HTTPException(status_code=422, detail="RTO delivered requires a reason")
+    latest = (await db.execute(select(func.max(TrackingEvent.occurred_at)).where(
+        TrackingEvent.shipment_id == shipment.id, TrackingEvent.organization_id == actor.organization_id))).scalar_one_or_none()
+    if latest is not None and latest.tzinfo is None:
+        latest = latest.replace(tzinfo=timezone.utc)
     event = TrackingEvent(organization_id=actor.organization_id, shipment_id=shipment.id, fingerprint=fingerprint,
         raw_status=payload.raw_status.strip(), normalized_status=payload.normalized_status,
         location=payload.location, reason=payload.reason, source=payload.source,
         occurred_at=payload.occurred_at, raw_payload=payload.raw_payload)
     db.add(event)
-    latest = (await db.execute(select(func.max(TrackingEvent.occurred_at)).where(
-        TrackingEvent.shipment_id == shipment.id, TrackingEvent.organization_id == actor.organization_id))).scalar_one_or_none()
     applied = False
     if payload.normalized_status != "UNKNOWN" and (latest is None or payload.occurred_at >= latest):
         if payload.normalized_status == shipment.status or can_advance_shipment(shipment.status, payload.normalized_status):

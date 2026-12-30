@@ -8,9 +8,10 @@ def test_accepts_pdf_and_strips_path_components():
 
 
 @pytest.mark.parametrize("filename,content,message", [
-    ("invoice.png", b"%PDF-1.7\n%%EOF", "PDF file"),
-    ("invoice.pdf", b"not a pdf", "valid PDF"),
-    ("invoice.pdf", b"%PDF-" + b"x" * (MAX_BILL_PDF_BYTES - 6) + b"%%EOF", "10 MB"),
+    pytest.param("invoice.png", b"%PDF-1.7\n%%EOF", "PDF file", id="wrong-extension"),
+    pytest.param("invoice.pdf", b"not a pdf", "valid PDF", id="invalid-signature"),
+    pytest.param("invoice.pdf", b"%PDF-" + b"x" * (MAX_BILL_PDF_BYTES - 6) + b"%%EOF",
+                 "10 MB", id="oversized-file"),
 ])
 def test_rejects_invalid_bill_files(filename, content, message):
     with pytest.raises(ValueError, match=message):

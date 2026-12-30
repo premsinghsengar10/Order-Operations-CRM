@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-30 — Lifecycle flow API tests
+
+- **Added:** API-level flow tests for COD, prepaid, support follow-up and cancellation, warehouse dispatch, shipment tracking/RTO, returns/reverse logistics, refund success/failure, and exchange fulfillment.
+- **Modified:** Tracking event ingestion now reads the prior latest event before inserting a new event, preventing a late scan from being treated as current; naive database timestamps are normalized to UTC for consistent comparisons.
+- **Tests:** Nineteen backend tests passed, including the new end-to-end flow scenarios.
+
 ## 2026-12-30 — Initial project foundation
 
 - **Added:** Persistent agent instructions/skill/context, workflow and architecture documentation, FastAPI/SQLAlchemy base, Celery setup, Docker Compose, environment template, and Next.js shell.
